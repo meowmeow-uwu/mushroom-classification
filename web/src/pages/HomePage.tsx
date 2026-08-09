@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '../components/Navbar';
+import { Footer } from '../components/Footer';
 import { DisclaimerBanner } from '../components/DisclaimerBanner';
 import { DisclaimerModal } from '../components/DisclaimerModal';
 
@@ -22,7 +23,7 @@ import { useScanHistory } from '../features/history/hooks/useScanHistory';
 import { generateSampleImages } from '../utils/sampleGenerator';
 import type { SampleImage } from '../utils/sampleGenerator';
 
-export function MushroomClassificationPage() {
+export function HomePage() {
   const {
     selectedModelId,
     setSelectedModelId,
@@ -196,12 +197,7 @@ export function MushroomClassificationPage() {
         )}
       </main>
 
-      <footer className="w-full border-t border-zinc-900 bg-zinc-950 py-4 text-center text-xs text-zinc-500 font-mono">
-        <div className="mx-auto max-w-7xl px-4 flex flex-wrap items-center justify-between gap-2">
-          <span>Edge Browser AI Classification Demo • Powered by ONNX Runtime Web</span>
-          <span>Execution Location: Client Device (0 Server API Calls)</span>
-        </div>
-      </footer>
+      <Footer />
 
       <CameraModal
         isOpen={isCameraOpen}
