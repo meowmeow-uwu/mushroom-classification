@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '../components/Navbar';
+import { MobileBottomNav } from '../components/MobileBottomNav';
 import { Footer } from '../components/Footer';
 import { DisclaimerBanner } from '../components/DisclaimerBanner';
 import { DisclaimerModal } from '../components/DisclaimerModal';
@@ -109,6 +110,11 @@ export function HomePage() {
     clearResults();
   };
 
+  const handleOpenLiveCamera = () => {
+    setCameraInitialTab('device');
+    setIsCameraOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased flex flex-col selection:bg-[#3E6AE1] selection:text-white">
       <Navbar
@@ -119,10 +125,11 @@ export function HomePage() {
         }}
         onOpenHistory={() => setIsHistoryOpen(true)}
         onOpenDisclaimer={() => setIsDisclaimerOpen(true)}
+        onOpenCamera={handleOpenLiveCamera}
         historyCount={history.length}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 space-y-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 sm:px-6 py-6 pb-24 md:pb-6 space-y-6">
         <DisclaimerBanner onOpenModal={() => setIsDisclaimerOpen(true)} />
 
         <ModelSelector
@@ -141,10 +148,7 @@ export function HomePage() {
         {!selectedImageSrc ? (
           <ImageUploader
             onImageSelected={handleImageSelected}
-            onOpenCamera={() => {
-              setCameraInitialTab('device');
-              setIsCameraOpen(true);
-            }}
+            onOpenCamera={handleOpenLiveCamera}
             onOpenIpCamera={() => {
               setCameraInitialTab('ip');
               setIsCameraOpen(true);
@@ -198,6 +202,13 @@ export function HomePage() {
       </main>
 
       <Footer />
+
+      {/* Mobile Sticky Navigation Bar */}
+      <MobileBottomNav
+        onOpenCamera={handleOpenLiveCamera}
+        onOpenHistory={() => setIsHistoryOpen(true)}
+        historyCount={history.length}
+      />
 
       <CameraModal
         isOpen={isCameraOpen}

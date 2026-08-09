@@ -21,7 +21,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-zinc-950/80 backdrop-blur-sm">
-      <div className="absolute inset-y-0 right-0 flex max-w-full pl-10">
+      <div className="absolute inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
         <div className="w-screen max-w-md border-l border-zinc-800 bg-zinc-900 shadow-2xl flex flex-col">
           <div className="flex items-center justify-between border-b border-zinc-800 p-4">
             <div className="flex items-center gap-2 text-white">

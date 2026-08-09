@@ -1,24 +1,38 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
+import { MobileBottomNav } from '../components/MobileBottomNav';
 import { Footer } from '../components/Footer';
+import { CameraModal } from '../features/camera/components/CameraModal';
+import { HistoryDrawer } from '../features/history/components/HistoryDrawer';
+import { useScanHistory } from '../features/history/hooks/useScanHistory';
 import { AVAILABLE_MODELS } from '../features/classification/config/models';
 import { Cpu, Layers, FileJson } from 'lucide-react';
 
 export const ModelsPage: React.FC = () => {
+  const navigate = useNavigate();
+  const { history, clearHistory } = useScanHistory();
+  const [isCameraOpen, setIsCameraOpen] = useState<boolean>(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased flex flex-col selection:bg-[#3E6AE1] selection:text-white">
-      <Navbar />
+      <Navbar
+        onOpenHistory={() => setIsHistoryOpen(true)}
+        onOpenCamera={() => setIsCameraOpen(true)}
+        historyCount={history.length}
+      />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 space-y-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3.5 sm:px-6 py-6 pb-24 md:pb-6 space-y-8">
         {/* Header Title */}
         <div className="space-y-2 border-b border-zinc-800 pb-6">
           <div className="flex items-center gap-2">
             <Cpu className="h-6 w-6 text-[#3E6AE1]" />
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h1 className="text-xl font-bold tracking-tight text-white sm:text-3xl">
               Exported Model Architectures & Benchmarks
             </h1>
           </div>
-          <p className="text-sm text-zinc-400 max-w-3xl">
+          <p className="text-xs sm:text-sm text-zinc-400 max-w-3xl">
             Specifications of vision model architectures exported to ONNX format for client-side WASM SIMD inference directly inside user web browsers.
           </p>
         </div>
@@ -28,7 +42,7 @@ export const ModelsPage: React.FC = () => {
           {AVAILABLE_MODELS.map((model) => (
             <div
               key={model.id}
-              className="flex flex-col justify-between rounded-[4px] border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 shadow-xl"
+              className="flex flex-col justify-between rounded-[4px] border border-zinc-800 bg-zinc-900/60 p-5 sm:p-6 space-y-4 shadow-xl"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
@@ -36,7 +50,7 @@ export const ModelsPage: React.FC = () => {
                     <span className="text-[10px] font-mono text-[#3E6AE1] uppercase tracking-wider">
                       ARCHITECTURE SPEC
                     </span>
-                    <h3 className="text-xl font-bold text-white">{model.name}</h3>
+                    <h3 className="text-lg sm:text-xl font-bold text-white">{model.name}</h3>
                   </div>
                   <span className="rounded-[4px] bg-[#3E6AE1]/15 px-2 py-0.5 text-xs font-mono text-[#3E6AE1] border border-[#3E6AE1]/30 font-semibold">
                     {model.badge}
@@ -87,7 +101,7 @@ export const ModelsPage: React.FC = () => {
         </div>
 
         {/* Model Contract Explanation */}
-        <div className="rounded-[4px] border border-zinc-800 bg-zinc-900/40 p-6 space-y-4">
+        <div className="rounded-[4px] border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 text-white border-b border-zinc-800 pb-3">
             <Layers className="h-5 w-5 text-[#3E6AE1]" />
             <h3 className="font-bold text-base">Model Interface Contract Specs</h3>
@@ -125,6 +139,33 @@ export const ModelsPage: React.FC = () => {
       </main>
 
       <Footer />
+
+      {/* Mobile Bottom Bar */}
+      <MobileBottomNav
+        onOpenCamera={() => setIsCameraOpen(true)}
+        onOpenHistory={() => setIsHistoryOpen(true)}
+        historyCount={history.length}
+      />
+
+      <CameraModal
+        isOpen={isCameraOpen}
+        onClose={() => setIsCameraOpen(false)}
+        onCapture={() => {
+          setIsCameraOpen(false);
+          navigate('/');
+        }}
+      />
+
+      <HistoryDrawer
+        isOpen={isHistoryOpen}
+        onClose={() => setIsHistoryOpen(false)}
+        history={history}
+        onSelectRecord={() => {
+          setIsHistoryOpen(false);
+          navigate('/');
+        }}
+        onClearHistory={clearHistory}
+      />
     </div>
   );
 };
