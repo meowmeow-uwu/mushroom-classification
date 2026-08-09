@@ -1,4 +1,4 @@
-import { MushroomClassificationPage } from './presentation/pages/MushroomClassificationPage';
+import { MushroomClassificationPage } from './pages/MushroomClassificationPage';
 
 export function App() {
   return <MushroomClassificationPage />;
