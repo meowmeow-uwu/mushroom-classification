@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "split_ratio": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "label_map": {
+    "edible": 0,
+    "poisonous": 1
+  },
+  "class_weights_from_train": {
+    "0": 0.9185185185185185,
+    "1": 1.0973451327433628
+  },
+  "valid_images": 1473,
+  "invalid_images": 0,
+  "exact_duplicates_removed": 1343,
+  "label_conflicts_removed": 4,
+  "group_rule": "remove filename suffix _0/_1; species included in group id"
+}

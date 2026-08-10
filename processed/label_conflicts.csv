@@ -1,0 +1,5 @@
+filepath,species,label,label_name,group_id,width,height,mode,format,file_size,sha256,dhash
+dataset/Amanita smithiana/Amanita_smithiana_000002_0.jpg,Amanita smithiana,1,poisonous,Amanita smithiana::Amanita_smithiana_000002,420,500,RGB,JPEG,111924,eef27c214c9d4c9fc35b3a8a5d43a4c0411882a65904e0066529aff4e17160d5,e9f336c741360e4e
+dataset/Amanita smithiana/Amanita_smithiana_000003_1.jpg,Amanita smithiana,1,poisonous,Amanita smithiana::Amanita_smithiana_000003,420,500,RGB,JPEG,111924,eef27c214c9d4c9fc35b3a8a5d43a4c0411882a65904e0066529aff4e17160d5,e9f336c741360e4e
+dataset/Tricholoma matsutake/Tricholoma_matsutake_000028_0.jpg,Tricholoma matsutake,0,edible,Tricholoma matsutake::Tricholoma_matsutake_000028,420,500,RGB,JPEG,111924,eef27c214c9d4c9fc35b3a8a5d43a4c0411882a65904e0066529aff4e17160d5,e9f336c741360e4e
+dataset/Tricholoma matsutake/Tricholoma_matsutake_000029_1.jpg,Tricholoma matsutake,0,edible,Tricholoma matsutake::Tricholoma_matsutake_000029,420,500,RGB,JPEG,111924,eef27c214c9d4c9fc35b3a8a5d43a4c0411882a65904e0066529aff4e17160d5,e9f336c741360e4e
