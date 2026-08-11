@@ -107,6 +107,27 @@ export const SPECIES_CATALOG: Record<string, SpeciesMetadata> = {
     keyFeatures: ['Pale yellowish-green metallic sheen on cap', 'White persistent gills', 'Cup-like volva at base of stalk', 'Skirt-like ring'],
     warning: 'EXTREMELY DEADLY. A single mushroom contains enough toxin to kill an adult.',
     badgeColor: 'bg-red-600/30 text-red-200 border-red-500/60 font-bold'
+  },
+  nấm_ăn_được: {
+    id: 'nấm_ăn_được',
+    scientificName: 'Edible Fungi',
+    commonName: 'Nấm ăn được',
+    edibility: 'Edible',
+    description: 'Mẫu nấm này thuộc nhóm các loài nấm ăn được, an toàn khi sử dụng làm thực phẩm.',
+    habitat: 'Nhiều môi trường sinh trưởng khác nhau.',
+    keyFeatures: ['Không chứa độc tố gây hại', 'Có thể chế biến thực phẩm'],
+    badgeColor: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+  },
+  nấm_không_ăn_được: {
+    id: 'nấm_không_ăn_được',
+    scientificName: 'Toxic / Inedible Fungi',
+    commonName: 'Nấm không ăn được',
+    edibility: 'Poisonous',
+    description: 'Mẫu nấm này thuộc nhóm nấm độc hoặc không ăn được. Tuyệt đối không sử dụng dưới mọi hình thức.',
+    habitat: 'Nhiều môi trường hoang dã khác nhau.',
+    keyFeatures: ['Có khả năng chứa độc tố nguy hiểm', 'Không an toàn để tiêu thụ'],
+    warning: 'CẢNH BÁO AN TOÀN: Tuyệt đối không ăn mẫu nấm này. Nguy cơ ngộ độc nghiêm trọng hoặc tử vong.',
+    badgeColor: 'bg-rose-600/30 text-rose-300 border-rose-500/60 font-bold'
   }
 };
 

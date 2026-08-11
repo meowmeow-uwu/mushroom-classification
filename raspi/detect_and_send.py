@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 import os
 import sys
+import io
 import time
 import json
 import base64
 import random
 import argparse
 from io import BytesIO
+
+# Force stdout/stderr to use UTF-8 encoding on Windows to prevent UnicodeEncodeError
+if sys.platform.startswith('win'):
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
 
 # Core ML imports - since we are in the venv, these are installed
 import torch
@@ -30,16 +36,8 @@ except ImportError:
 
 # Mushroom Classes matching the public labels.json file
 MUSHROOM_CLASSES = [
-    "Amanita_muscaria",
-    "Boletus_edulis",
-    "Cantharellus_cibarius",
-    "Pleurotus_ostreatus",
-    "Gyromitra_esculenta",
-    "Agaricus_bisporus",
-    "Coprinus_comatus",
-    "Morchella_esculenta",
-    "Lentinula_edodes",
-    "Amanita_phalloides"
+    "nấm ăn được",
+    "nấm không ăn được"
 ]
 
 # Global model state
@@ -73,7 +71,7 @@ def load_trained_model(checkpoint_path):
         print(f"[Model Loader] Loading model checkpoint from {checkpoint_path}...")
         MODEL = torchvision.models.mobilenet_v3_small()
         num_features = MODEL.classifier[3].in_features
-        MODEL.classifier[3] = torch.nn.Linear(num_features, 10)
+        MODEL.classifier[3] = torch.nn.Linear(num_features, 2)
         
         # Load weights
         state_dict = torch.load(checkpoint_path, map_location=DEVICE)
@@ -228,18 +226,12 @@ def run_mock_inference(original_cv_frame):
     # Pick a class
     primary_idx = random.randint(0, len(MUSHROOM_CLASSES) - 1)
     conf1 = random.uniform(0.75, 0.96)
-    
-    rem = [i for i in range(len(MUSHROOM_CLASSES)) if i != primary_idx]
-    sec_idx = random.choice(rem)
-    rem.remove(sec_idx)
-    tert_idx = random.choice(rem)
-    conf2 = random.uniform(0.01, (1.0 - conf1) * 0.7)
-    conf3 = 1.0 - conf1 - conf2
+    conf2 = 1.0 - conf1
+    sec_idx = 1 - primary_idx
     
     predictions = [
         {"label": MUSHROOM_CLASSES[primary_idx], "confidence": conf1},
-        {"label": MUSHROOM_CLASSES[sec_idx], "confidence": conf2},
-        {"label": MUSHROOM_CLASSES[tert_idx], "confidence": conf3}
+        {"label": MUSHROOM_CLASSES[sec_idx], "confidence": conf2}
     ]
     
     # Create mock Grad-CAM (draw circular red gradient blob at the center of mushroom cap)

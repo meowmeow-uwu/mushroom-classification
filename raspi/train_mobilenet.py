@@ -20,9 +20,11 @@ TARGET_SPECIES = [
     "Amanita phalloides"
 ]
 
-# Create mapping: Species Name -> Label ID
-SPECIES_TO_ID = {name: idx for idx, name in enumerate(TARGET_SPECIES)}
-ID_TO_SPECIES = {idx: name for idx, name in enumerate(TARGET_SPECIES)}
+# Edible species mapping
+EDIBLE_SPECIES = {
+    "Boletus edulis", "Cantharellus cibarius", "Pleurotus ostreatus", 
+    "Agaricus bisporus", "Coprinus comatus", "Morchella esculenta", "Lentinula edodes"
+}
 
 class MushroomDataset(Dataset):
     def __init__(self, csv_file, transform=None):
@@ -39,7 +41,7 @@ class MushroomDataset(Dataset):
         row = self.df.iloc[idx]
         img_path = row['filepath']
         species_name = row['species']
-        label = SPECIES_TO_ID[species_name]
+        label = 0 if species_name in EDIBLE_SPECIES else 1
         
         try:
             image = Image.open(img_path).convert('RGB')
@@ -63,10 +65,9 @@ def main():
     
     # Save target labels
     labels_path = 'raspi/labels.json'
-    # Format labels matching labels.json pattern (underscores instead of spaces)
-    formatted_labels = [name.replace(' ', '_') for name in TARGET_SPECIES]
-    with open(labels_path, 'w') as f:
-        json.dump(formatted_labels, f, indent=2)
+    labels = ["nấm ăn được", "nấm không ăn được"]
+    with open(labels_path, 'w', encoding='utf-8') as f:
+        json.dump(labels, f, indent=2, ensure_ascii=False)
     print(f"[Setup] Target labels written to {labels_path}")
 
     # Set up GPU if available
@@ -102,9 +103,9 @@ def main():
     print("[Model] Loading pre-trained MobileNet V3-Small...")
     model = torchvision.models.mobilenet_v3_small(weights=torchvision.models.MobileNet_V3_Small_Weights.DEFAULT)
     
-    # Replace final linear layer for 10 target classes
+    # Replace final linear layer for 2 target classes (edible vs non-edible)
     num_features = model.classifier[3].in_features
-    model.classifier[3] = nn.Linear(num_features, 10)
+    model.classifier[3] = nn.Linear(num_features, 2)
     model = model.to(device)
 
     # Loss and Optimizer
