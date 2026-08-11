@@ -1,0 +1,13 @@
+{
+  "model_name": "resnet18",
+  "data_dir": "training/processed",
+  "root_dir": ".",
+  "output_dir": "training/resnet/checkpoints",
+  "epochs": 20,
+  "batch_size": 32,
+  "lr": 0.0003,
+  "weight_decay": 0.0001,
+  "img_size": 224,
+  "patience": 7,
+  "seed": 42
+}

@@ -1,0 +1,12 @@
+{
+  "modelName": "ResNet-50 (ONNX)",
+  "version": "1.0.0",
+  "inputSize": [224, 224],
+  "channels": 3,
+  "colorFormat": "RGB",
+  "layout": "NCHW",
+  "mean": [0.485, 0.456, 0.406],
+  "std": [0.229, 0.224, 0.225],
+  "outputType": "logits",
+  "topK": 3
+}

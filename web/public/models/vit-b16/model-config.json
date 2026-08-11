@@ -1,0 +1,12 @@
+{
+  "modelName": "ViT-B/16 (Vision Transformer)",
+  "version": "1.0.0",
+  "inputSize": [224, 224],
+  "channels": 3,
+  "colorFormat": "RGB",
+  "layout": "NCHW",
+  "mean": [0.5, 0.5, 0.5],
+  "std": [0.5, 0.5, 0.5],
+  "outputType": "logits",
+  "topK": 3
+}
