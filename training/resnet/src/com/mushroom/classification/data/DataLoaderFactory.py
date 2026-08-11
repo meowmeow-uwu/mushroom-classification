@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Tuple
+import torch
 from torch.utils.data import DataLoader
 
 from com.mushroom.classification.core.domain.TrainingConfig import TrainingConfig
@@ -10,8 +11,7 @@ from com.mushroom.classification.data.TransformProviderImpl import TransformProv
 
 class DataLoaderFactory:
     """
-    Factory Service responsible for constructing PyTorch DataLoaders.
-    Follows Dependency Injection by accepting ITransformProvider.
+    Factory Service responsible for constructing PyTorch DataLoaders safely across local and Cloud environments.
     """
 
     def __init__(self, transform_provider: ITransformProvider = None) -> None:
@@ -43,28 +43,33 @@ class DataLoaderFactory:
             transform=val_transform,
         )
 
+        # Detect Google Drive FUSE mount or environment to prevent multiprocessing hangs
+        is_drive_mount = "drive/MyDrive" in str(root_dir.resolve()) or "drive/MyDrive" in str(data_dir.resolve())
+        num_workers = 0 if is_drive_mount else config.num_workers
+        pin_memory = torch.cuda.is_available() and not is_drive_mount
+
         train_loader = DataLoader(
             train_dataset,
             batch_size=config.batch_size,
             shuffle=True,
-            num_workers=config.num_workers,
-            pin_memory=True,
+            num_workers=num_workers,
+            pin_memory=pin_memory,
         )
 
         val_loader = DataLoader(
             val_dataset,
             batch_size=config.batch_size,
             shuffle=False,
-            num_workers=config.num_workers,
-            pin_memory=True,
+            num_workers=num_workers,
+            pin_memory=pin_memory,
         )
 
         test_loader = DataLoader(
             test_dataset,
             batch_size=config.batch_size,
             shuffle=False,
-            num_workers=config.num_workers,
-            pin_memory=True,
+            num_workers=num_workers,
+            pin_memory=pin_memory,
         )
 
         return train_loader, val_loader, test_loader
