@@ -14,6 +14,7 @@ import type { SpeciesMetadata } from '../features/classification/types';
 
 interface DetectionPayload {
   image: string;
+  gradCamImage?: string;
   predictions: Array<{
     label: string;
     confidence: number;
@@ -42,6 +43,7 @@ export const RaspiPage: React.FC = () => {
   const [isPiOnline, setIsPiOnline] = useState<boolean>(false);
   const [lastDetection, setLastDetection] = useState<DetectionPayload | null>(null);
   const [remoteHistory, setRemoteHistory] = useState<DetectionPayload[]>([]);
+  const [showAttentionMap, setShowAttentionMap] = useState<boolean>(false);
 
   // Telemetry trackers
   const [fps, setFps] = useState<number>(0);
@@ -305,7 +307,7 @@ export const RaspiPage: React.FC = () => {
               {lastDetection?.image ? (
                 <>
                   <img
-                    src={lastDetection.image}
+                    src={showAttentionMap && lastDetection.gradCamImage ? lastDetection.gradCamImage : lastDetection.image}
                     alt="Live Stream Frame"
                     className="max-h-full max-w-full object-contain"
                   />
@@ -314,6 +316,23 @@ export const RaspiPage: React.FC = () => {
                     <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
                     <span>LIVE</span>
                   </div>
+
+                  {/* Grad-CAM Heatmap Activation Map Switcher overlay */}
+                  {lastDetection.gradCamImage && (
+                    <div className="absolute bottom-3 left-3 z-10">
+                      <button
+                        onClick={() => setShowAttentionMap(!showAttentionMap)}
+                        className={`flex items-center gap-1.5 rounded-[4px] px-2.5 py-1.5 text-[10px] font-mono border backdrop-blur-md transition-colors duration-300 font-semibold cursor-pointer ${
+                          showAttentionMap
+                            ? 'bg-cyan-500/25 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/35'
+                            : 'bg-zinc-950/70 text-zinc-400 border-zinc-800 hover:text-white hover:bg-zinc-900/80'
+                        }`}
+                      >
+                        <Activity className="h-3.5 w-3.5" />
+                        <span>{showAttentionMap ? 'Hide AI Attention' : 'Show AI Attention'}</span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* FPS/Cached indicator */}
                   <div className="absolute top-3 right-3 rounded-[3px] bg-zinc-950/80 px-2 py-0.5 text-[9px] font-mono text-zinc-300 border border-zinc-800">

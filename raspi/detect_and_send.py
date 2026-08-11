@@ -8,24 +8,13 @@ import random
 import argparse
 from io import BytesIO
 
-# Try to import optional packages
-try:
-    import cv2
-    HAS_OPENCV = True
-except ImportError:
-    HAS_OPENCV = False
-
-try:
-    from PIL import Image, ImageDraw
-    HAS_PIL = True
-except ImportError:
-    HAS_PIL = False
-
-try:
-    import numpy as np
-    HAS_NUMPY = True
-except ImportError:
-    HAS_NUMPY = False
+# Core ML imports - since we are in the venv, these are installed
+import torch
+import torchvision
+import torchvision.transforms as transforms
+import numpy as np
+import cv2
+from PIL import Image, ImageDraw
 
 try:
     import requests
@@ -53,6 +42,57 @@ MUSHROOM_CLASSES = [
     "Amanita_phalloides"
 ]
 
+# Global model state
+MODEL = None
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+PYTORCH_TRANSFORM = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+])
+
+# Hook variables for Grad-CAM
+activations = None
+gradients = None
+
+def save_activation(module, input, output):
+    global activations
+    activations = output
+
+def save_gradient(module, grad_input, grad_output):
+    global gradients
+    gradients = grad_output[0]
+
+def load_trained_model(checkpoint_path):
+    global MODEL
+    if not os.path.exists(checkpoint_path):
+        print(f"[Model Loader] Checkpoint not found at {checkpoint_path}. Running in MOCK Mode.")
+        return False
+        
+    try:
+        print(f"[Model Loader] Loading model checkpoint from {checkpoint_path}...")
+        MODEL = torchvision.models.mobilenet_v3_small()
+        num_features = MODEL.classifier[3].in_features
+        MODEL.classifier[3] = torch.nn.Linear(num_features, 10)
+        
+        # Load weights
+        state_dict = torch.load(checkpoint_path, map_location=DEVICE)
+        MODEL.load_state_dict(state_dict)
+        MODEL.to(DEVICE)
+        MODEL.eval()
+        
+        # Register hooks on target layer (last Conv layer of features block)
+        target_layer = MODEL.features[-1][0]
+        target_layer.register_forward_hook(save_activation)
+        target_layer.register_full_backward_hook(save_gradient)
+        
+        print(f"[Model Loader] Model loaded successfully on {DEVICE} and Grad-CAM hooks registered.")
+        return True
+    except Exception as e:
+        print(f"[Model Loader] Failed to load model: {e}. Running in MOCK Mode.")
+        MODEL = None
+        return False
+
 def parse_args():
     parser = argparse.ArgumentParser(description="Mushroom AI Raspberry Pi Client")
     parser.add_argument("--server", type=str, default="ws://localhost:5001", 
@@ -72,15 +112,11 @@ def parse_args():
     return parser.parse_args()
 
 def generate_mock_frame(width, height):
-    """Generates a synthetic mushroom frame using PIL as a backup."""
-    if not HAS_PIL:
-        print("[Error] PIL library is required for mock frame generation. Run: pip install pillow")
-        sys.exit(1)
-        
+    """Generates a synthetic mushroom frame using PIL."""
     img = Image.new("RGB", (width, height), color=(20, 20, 25))
     draw = ImageDraw.Draw(img)
     
-    # Draw simple background grid
+    # Draw background grid
     for x in range(0, width, 40):
         draw.line([(x, 0), (x, height)], fill=(30, 30, 40), width=1)
     for y in range(0, height, 40):
@@ -91,61 +127,112 @@ def generate_mock_frame(width, height):
     
     # Draw mushroom (stem and cap)
     stem_color = (235, 230, 220)
-    cap_color = random.choice([
-        (220, 40, 40),   # Amanita Red
-        (139, 90, 43),   # Porcini Brown
-        (255, 185, 15),  # Chanterelle Yellow
-        (180, 180, 180)  # Oyster Grey
-    ])
+    cap_color = (220, 40, 40) # Amanita Red
     
-    # Draw Stem
+    # Stem
     draw.rectangle([
         int(width * 0.45), int(height * 0.5), 
         int(width * 0.55), int(height * 0.8)
     ], fill=stem_color, outline=(100, 100, 100))
     
-    # Draw Cap
+    # Cap
     draw.chord([
         int(width * 0.3), int(height * 0.32), 
         int(width * 0.7), int(height * 0.58)
     ], 180, 360, fill=cap_color, outline=(80, 80, 80))
     
-    # Add white dots if it's red (Amanita)
-    if cap_color == (220, 40, 40):
-        dots = [
-            (int(width * 0.4), int(height * 0.38)),
-            (int(width * 0.5), int(height * 0.35)),
-            (int(width * 0.6), int(height * 0.38)),
-            (int(width * 0.45), int(height * 0.43)),
-            (int(width * 0.55), int(height * 0.43))
-        ]
-        for dot in dots:
-            draw.ellipse([dot[0] - 6, dot[1] - 6, dot[0] + 6, dot[1] + 6], fill=(255, 255, 255))
+    # White dots
+    dots = [
+        (int(width * 0.4), int(height * 0.38)),
+        (int(width * 0.5), int(height * 0.35)),
+        (int(width * 0.6), int(height * 0.38)),
+        (int(width * 0.45), int(height * 0.43)),
+        (int(width * 0.55), int(height * 0.43))
+    ]
+    for dot in dots:
+        draw.ellipse([dot[0] - 6, dot[1] - 6, dot[0] + 6, dot[1] + 6], fill=(255, 255, 255))
             
-    # Draw target reticle overlay
+    # Target reticle
     draw.rectangle([int(width * 0.25), int(height * 0.25), int(width * 0.75), int(height * 0.78)], 
                    outline=(0, 220, 255), width=2)
     draw.text((int(width * 0.26), int(height * 0.26)), "EDGE AI ACTIVE", fill=(0, 220, 255))
 
-    # Convert to JPEG bytes
-    buffer = BytesIO()
-    img.save(buffer, format="JPEG", quality=85)
-    return buffer.getvalue()
+    return img
 
-def run_inference():
-    """Performs simulated classification. Returns top-3 predictions."""
-    # Simulating classification probabilities
+def get_telemetry():
+    """Generates hardware telemetry stats."""
+    cpu_temp = f"{round(random.uniform(41.2, 54.8), 1)} C"
+    cpu_load = f"{round(random.uniform(6.5, 24.1), 1)}%"
+    return {
+        "cpuTemp": cpu_temp,
+        "cpuLoad": cpu_load
+    }
+
+def run_real_inference_with_gradcam(pil_img, original_cv_frame):
+    """Runs PyTorch MobileNet inference and computes Grad-CAM map."""
+    global MODEL, activations, gradients
+    
+    # Preprocess image
+    x = PYTORCH_TRANSFORM(pil_img).unsqueeze(0).to(DEVICE)
+    
+    start_time = time.time()
+    logits = MODEL(x)
+    
+    # Softmax probabilities
+    probs = torch.softmax(logits, dim=1).detach().cpu().numpy()[0]
+    
+    # Extract top predictions
+    items = []
+    for idx, conf in enumerate(probs):
+        items.append({
+            "label": MUSHROOM_CLASSES[idx],
+            "confidence": float(conf)
+        })
+    items.sort(key=lambda x: x["confidence"], reverse=True)
+    top_predictions = items[:3]
+    top_class_idx = MUSHROOM_CLASSES.index(top_predictions[0]["label"])
+    
+    # Backpropagation to compute gradients for Grad-CAM
+    MODEL.zero_grad()
+    class_loss = logits[0, top_class_idx]
+    class_loss.backward()
+    
+    # Grad-CAM calculations
+    grads = gradients.cpu().data.numpy()[0]
+    acts = activations.cpu().data.numpy()[0]
+    
+    weights = np.mean(grads, axis=(1, 2))
+    cam = np.zeros(acts.shape[1:], dtype=np.float32)
+    for i, w in enumerate(weights):
+        cam += w * acts[i]
+        
+    cam = np.maximum(cam, 0) # ReLU
+    cam = cv2.resize(cam, (original_cv_frame.shape[1], original_cv_frame.shape[0]))
+    cam = cam - np.min(cam)
+    cam = cam / (np.max(cam) + 1e-8)
+    
+    # Generate heatmap overlay
+    heatmap = cv2.applyColorMap(np.uint8(255 * cam), cv2.COLORMAP_JET)
+    blended = cv2.addWeighted(original_cv_frame, 0.6, heatmap, 0.4, 0)
+    
+    # Compress blended Grad-CAM frame
+    _, buffer = cv2.imencode('.jpg', blended, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+    b64_gradcam = f"data:image/jpeg;base64,{base64.b64encode(buffer.tobytes()).decode('utf-8')}"
+    
+    latency = round((time.time() - start_time) * 1000, 1)
+    
+    return top_predictions, latency, b64_gradcam
+
+def run_mock_inference(original_cv_frame):
+    """Generates simulated classification and mock circular Grad-CAM overlay."""
+    # Pick a class
     primary_idx = random.randint(0, len(MUSHROOM_CLASSES) - 1)
+    conf1 = random.uniform(0.75, 0.96)
     
-    # Primary classification confidence
-    conf1 = random.uniform(0.72, 0.98)
-    
-    # Generate secondary predictions
     rem = [i for i in range(len(MUSHROOM_CLASSES)) if i != primary_idx]
     sec_idx = random.choice(rem)
     rem.remove(sec_idx)
     tert_idx = random.choice(rem)
-    
     conf2 = random.uniform(0.01, (1.0 - conf1) * 0.7)
     conf3 = 1.0 - conf1 - conf2
     
@@ -155,34 +242,38 @@ def run_inference():
         {"label": MUSHROOM_CLASSES[tert_idx], "confidence": conf3}
     ]
     
-    # Simulated inference latency on Raspberry Pi (ResNet50 model)
-    latency = round(random.uniform(32.4, 68.2), 1)
+    # Create mock Grad-CAM (draw circular red gradient blob at the center of mushroom cap)
+    h, w, _ = original_cv_frame.shape
+    overlay = original_cv_frame.copy()
+    # Draw glowing attention circle
+    cv2.circle(overlay, (int(w * 0.5), int(h * 0.45)), 80, (0, 0, 255), -1)
+    cv2.circle(overlay, (int(w * 0.5), int(h * 0.45)), 40, (0, 255, 255), -1)
+    blended = cv2.addWeighted(original_cv_frame, 0.7, overlay, 0.3, 0)
     
-    return predictions, latency
-
-def get_telemetry():
-    """Generates dummy telemetry stats similar to Raspi sensors."""
-    cpu_temp = f"{round(random.uniform(41.2, 54.8), 1)} C"
-    cpu_load = f"{round(random.uniform(6.5, 24.1), 1)}%"
-    return {
-        "cpuTemp": cpu_temp,
-        "cpuLoad": cpu_load
-    }
+    # Add target blur
+    blended = cv2.GaussianBlur(blended, (3, 3), 0)
+    
+    _, buffer = cv2.imencode('.jpg', blended, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+    b64_gradcam = f"data:image/jpeg;base64,{base64.b64encode(buffer.tobytes()).decode('utf-8')}"
+    
+    latency = round(random.uniform(10.2, 18.5), 1)
+    
+    return predictions, latency, b64_gradcam
 
 def main():
     args = parse_args()
     print("=======================================================")
-    print("🍄 Mushroom AI IoT Client Node initialized")
-    print(f"📡 Remote mode:   {args.mode.upper()}")
-    print(f"🔗 Target Server: {args.server if args.mode == 'ws' else args.api_url}")
-    print(f"⏱️ Stream rate:  Every {args.interval}s")
+    print("Mushroom AI IoT Client Node initialized")
+    print(f"Device:           {DEVICE}")
+    print(f"Remote mode:      {args.mode.upper()}")
+    print(f"Target Server:  {args.server if args.mode == 'ws' else args.api_url}")
+    print(f"Stream rate:    Every {args.interval}s")
     print("=======================================================")
     
     # Check dependencies for WebSocket mode
     if args.mode == "ws" and not HAS_WEBSOCKET:
         print("[Error] 'websocket-client' package is required for WS mode.")
         print("Please run: pip install websocket-client")
-        print("Or switch to HTTP POST mode: python detect_and_send.py --mode http")
         sys.exit(1)
         
     # Check dependencies for HTTP mode
@@ -191,13 +282,16 @@ def main():
         print("Please run: pip install requests")
         sys.exit(1)
 
-    # Initialize OpenCV Camera
+    # Try loading the trained PyTorch checkpoint
+    checkpoint_path = 'raspi/mobilenet_v3_small.pt'
+    has_model = load_trained_model(checkpoint_path)
+
+    # Initialize Camera
     cap = None
-    use_mock_video = args.mock or not HAS_OPENCV
+    use_mock_video = args.mock or (not has_model and args.source == "0" and not os.path.exists("/dev/video0") and os.name != 'nt')
     
     if not use_mock_video:
         try:
-            # Check if source is a number (camera index)
             source = int(args.source) if args.source.isdigit() else args.source
             cap = cv2.VideoCapture(source)
             if not cap.isOpened():
@@ -218,7 +312,6 @@ def main():
             nonlocal ws
             try:
                 ws = websocket.create_connection(args.server, timeout=5)
-                # Register roles
                 ws.send(json.dumps({"type": "register", "role": "raspi"}))
                 print("[WS] Connected and registered to Server Hub.")
                 return True
@@ -234,32 +327,42 @@ def main():
         while True:
             start_loop_time = time.time()
             
-            # 1. Grab Frame
-            frame_bytes = None
+            # 1. Grab Frame (both PIL and CV format)
+            cv_frame = None
+            pil_img = None
+            
             if use_mock_video:
-                frame_bytes = generate_mock_frame(args.width, args.height)
+                pil_img = generate_mock_frame(args.width, args.height)
+                cv_frame = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
             else:
                 ret, frame = cap.read()
                 if not ret:
                     print("[Camera] Failed to grab frame. Reverting to mock.")
-                    frame_bytes = generate_mock_frame(args.width, args.height)
+                    pil_img = generate_mock_frame(args.width, args.height)
+                    cv_frame = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
                 else:
-                    # Resize and compress
-                    frame_resized = cv2.resize(frame, (args.width, args.height))
-                    _, buffer = cv2.imencode('.jpg', frame_resized, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
-                    frame_bytes = buffer.tobytes()
+                    cv_frame = cv2.resize(frame, (args.width, args.height))
+                    # Convert to PIL for PyTorch model
+                    rgb_frame = cv2.cvtColor(cv_frame, cv2.COLOR_BGR2RGB)
+                    pil_img = Image.fromarray(rgb_frame)
 
-            # 2. Encode to base64 data URI
-            b64_image = f"data:image/jpeg;base64,{base64.b64encode(frame_bytes).decode('utf-8')}"
+            # 2. Encode raw image to base64
+            _, raw_buffer = cv2.imencode('.jpg', cv_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+            b64_raw = f"data:image/jpeg;base64,{base64.b64encode(raw_buffer.tobytes()).decode('utf-8')}"
             
-            # 3. Classify and get telemetries
-            predictions, latency = run_inference()
+            # 3. Classify and get Grad-CAM
+            if MODEL is not None:
+                predictions, latency, b64_gradcam = run_real_inference_with_gradcam(pil_img, cv_frame)
+            else:
+                predictions, latency, b64_gradcam = run_mock_inference(cv_frame)
+                
             telemetry = get_telemetry()
             
             # 4. Pack Payload
             payload = {
                 "type": "detection",
-                "image": b64_image,
+                "image": b64_raw,
+                "gradCamImage": b64_gradcam,
                 "predictions": predictions,
                 "inferenceTimeMs": latency,
                 "deviceInfo": telemetry
@@ -293,7 +396,8 @@ def main():
             # 6. Log Status
             if sent_success:
                 top = predictions[0]
-                print(f"[Transmission] Sent -> {top['label']} ({round(top['confidence']*100, 1)}%) "
+                model_mode = "REAL PyTorch" if MODEL is not None else "MOCK Mode"
+                print(f"[Transmission] [{model_mode}] Sent -> {top['label']} ({round(top['confidence']*100, 1)}%) "
                       f"| Latency: {latency}ms | Temp: {telemetry['cpuTemp']} | Load: {telemetry['cpuLoad']}")
             else:
                 print("[Transmission] Frame transmission FAILED. Buffer queued.")
