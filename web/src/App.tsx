@@ -3,6 +3,7 @@ import { HomePage } from './pages/HomePage';
 import { ModelsPage } from './pages/ModelsPage';
 import { SpeciesCatalogPage } from './pages/SpeciesCatalogPage';
 import { AboutPage } from './pages/AboutPage';
+import { RaspiPage } from './pages/RaspiPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export function App() {
@@ -13,6 +14,7 @@ export function App() {
         <Route path="/models" element={<ModelsPage />} />
         <Route path="/species" element={<SpeciesCatalogPage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/raspi" element={<RaspiPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

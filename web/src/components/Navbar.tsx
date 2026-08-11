@@ -71,6 +71,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             </NavLink>
 
             <NavLink
+              to="/raspi"
+              className={({ isActive }) =>
+                `rounded-[4px] px-3 py-1.5 font-medium transition-colors duration-300 ${
+                  isActive ? 'bg-[#3E6AE1] text-white' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                }`
+              }
+            >
+              Raspberry Pi
+            </NavLink>
+
+            <NavLink
               to="/about"
               className={({ isActive }) =>
                 `rounded-[4px] px-3 py-1.5 font-medium transition-colors duration-300 ${
@@ -184,6 +195,19 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Cpu className="h-4 w-4 text-purple-400" />
                 <span>Models & Architectures</span>
+              </NavLink>
+
+              <NavLink
+                to="/raspi"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 rounded-[4px] px-3 py-2.5 text-xs font-medium transition-colors ${
+                    isActive ? 'bg-[#3E6AE1] text-white' : 'text-zinc-300 hover:bg-zinc-900'
+                  }`
+                }
+              >
+                <Cpu className="h-4 w-4 text-cyan-400" />
+                <span>Raspberry Pi Feed</span>
               </NavLink>
 
               <NavLink
